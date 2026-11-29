@@ -57,31 +57,17 @@ The same is available from Python as `axobench.hub.download_dataset` and
 folders are skipped, so repeated calls work offline, and `--revision` pins a
 Hub commit.
 
-## Population-context extension
+## Population contexts
 
-The population-context route preserves source identity, E/I role, causal
-delay, and destination channel when connected spike histories are converted
-into AxoBench inputs. The completed publication corpus contains 50,000
-native-1-ms traces from 100 disjoint connectome contexts, split into
-40,000/10,000 train/validation traces and exact 40,000/10,000
-excitatory/inhibitory roles. Five excitatory Hay/Allen morphologies and one
-inhibitory Allen SST teacher provide 1,200-step voltage and spike labels over
-the common 1,278-channel input contract.
-
-The corpus itself is not stored in this source repository. Its release
-manifest records 600 shards, 602 files, 1,591,623,131 bytes, and 50,000 unique
-sample identifiers; independent validation checks every manifest hash, shape,
-dtype, finite voltage target, and binary spike target. Connected-model input
-histories are replayed through biophysical teachers, so the labels are
-counterfactual teacher responses rather than a fully biophysical closed loop.
-AxoBench Population is available from
-[Axym-Labs/axobench-population](https://huggingface.co/datasets/Axym-Labs/axobench-population).
-Paired out-of-distribution tests are part of the main dataset
-([Axym-Labs/axobench](https://huggingface.co/datasets/Axym-Labs/axobench), folder `ood/`).
-A fixed training recipe improves held-out trace metrics but does not improve
-the morphology-conditioned firing-rate criterion on three held-out
-connectomes, which is why connected diagnostics remain part of model
-selection.
+Surrogates that run in connected networks receive input that AxoBench's
+independent Poisson trains do not cover: correlated, bursty and dense. The
+population-context dataset of AxoSim,
+[Axym-Labs/axobench-population](https://huggingface.co/datasets/Axym-Labs/axobench-population),
+holds 28,800 traces of 6 s in AxoBench's format: the input of neurons inside
+4,000-neuron surrogate networks with 300 to 2,500 contacts per neuron,
+replayed through the biophysical models of the eleven Allen cells, with the
+train and validation splits separated by network. `axobench download-data
+--population` fetches it.
 
 ## Metric set
 
