@@ -61,9 +61,9 @@ every `minimal` shard, and both share the same val, test and intervention
 shards, so their scores are comparable. The paired out-of-distribution tests
 are in the folder `ood/` of each variant (`interventions/` up to the tags
 `minimal-v2.0` and `full-v2.0`; the package reads both). The
-population-context corpus is
-[`Axym-Labs/axobench-population`](https://huggingface.co/datasets/Axym-Labs/axobench-population).
-`download-data` fetches the requested folders of a variant together with its
+population-context corpus
+([`Axym-Labs/axobench-population`](https://huggingface.co/datasets/Axym-Labs/axobench-population))
+is private for now. `download-data` fetches the requested folders of a variant together with its
 cell index into the dataset-root layout the evaluator reads:
 
 ```bash
@@ -71,7 +71,7 @@ axobench download-data                          # minimal: val + all out-of-dist
 axobench download-data --splits train,val,test  # minimal training corpus
 axobench download-data --variant full --splits train  # full training corpus
 axobench download-data --splits none --interventions inh_dropout,temporal_jitter_j8
-axobench download-data --population             # population-context corpus
+axobench download-data --population             # population-context corpus (needs access)
 ```
 
 The same is available from Python as `axobench.hub.download_dataset` and
@@ -89,8 +89,8 @@ population-context dataset of AxoSim,
 holds 28,800 traces of 6 s in AxoBench's format: the input of neurons inside
 4,000-neuron surrogate networks with 300 to 2,500 contacts per neuron,
 replayed through the biophysical models of the eleven Allen cells, with the
-train and validation splits separated by network. `axobench download-data
---population` fetches it.
+train and validation splits separated by network. The dataset is private for
+now; with access to it, `axobench download-data --population` fetches it.
 
 ## Iterative Model Evaluation
 
