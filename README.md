@@ -1,12 +1,35 @@
 # AxoBench
 
-AxoBench is the extracted benchmark and dataset-generation workbench for
-single-neuron surrogate evaluation. It owns dataset generation, data/schema
-utilities, diagnostic suites, and benchmark reporting. Its publication
-contract reports Voltage SERA for voltage fidelity, subthreshold voltage RMSE
-outside action potentials, Response SERA for intervention-response fidelity
-(both SERA metrics are IRon-default SERA per teacher spike), and the
-arithmetic Mean F1 at integer spike tolerances from 0 through 5 ms.
+AxoBench is a benchmark of metrics and data for measuring how faithfully a
+neural-network surrogate reproduces a biophysical model of a cortical neuron.
+Its metric set assigns one metric each to spike timing (Mean F1, the event F1
+averaged over spike-time tolerances of 0 to 5 ms), the voltage at action
+potentials and other rare events (event error), and the voltage at all other
+times (subthreshold error); `axobench.metrics.metric_set` computes all three
+(see [Metric set](#metric-set)). The package also holds the dataset
+generation, data utilities, diagnostic suites, and development reports.
+
+## Metric set
+
+Mean F1, event error and subthreshold error for the traces of one neuron (arrays of shape
+`(traces, steps)` at 1 ms, voltages in mV):
+
+```python
+from axobench.metrics import event_count_matched_threshold, metric_set, voltage_event_thresholds
+
+# spike threshold: as many predicted events as true spikes on validation traces
+threshold = event_count_matched_threshold(val_scores[:, 500:], int(val_spikes[:, 500:].sum()))
+# event thresholds: once per neuron, from its unchanged test traces
+event_thresholds = voltage_event_thresholds(test_mv[:, 500:], test_spikes[:, 500:])
+result = metric_set(scores, predicted_mv, test_spikes, test_mv,
+                    spike_threshold=threshold, event_thresholds=event_thresholds)
+result["mean_f1"], result["event_error_mv"], result["subthreshold_error_mv"]
+```
+
+Event steps are the steps within 5 ms of a true spike and the steps at which the true voltage
+is in its top or bottom 0.5% or its absolute change in its top 0.5%. The event error is the
+RMSE on these steps and the subthreshold error the RMSE on all other steps. For
+out-of-distribution traces, pass the thresholds of the neuron's unchanged test traces.
 
 ## Install and verify
 
@@ -69,28 +92,6 @@ replayed through the biophysical models of the eleven Allen cells, with the
 train and validation splits separated by network. `axobench download-data
 --population` fetches it.
 
-## Metric set
-
-Mean F1, event error and subthreshold error for the traces of one neuron (arrays of shape
-`(traces, steps)` at 1 ms, voltages in mV):
-
-```python
-from axobench.metrics import event_count_matched_threshold, metric_set, voltage_event_thresholds
-
-# spike threshold: as many predicted events as true spikes on validation traces
-threshold = event_count_matched_threshold(val_scores[:, 500:], int(val_spikes[:, 500:].sum()))
-# event thresholds: once per neuron, from its unchanged test traces
-event_thresholds = voltage_event_thresholds(test_mv[:, 500:], test_spikes[:, 500:])
-result = metric_set(scores, predicted_mv, test_spikes, test_mv,
-                    spike_threshold=threshold, event_thresholds=event_thresholds)
-result["mean_f1"], result["event_error_mv"], result["subthreshold_error_mv"]
-```
-
-Event steps are the steps within 5 ms of a true spike and the steps at which the true voltage
-is in its top or bottom 0.5% or its absolute change in its top 0.5%. The event error is the
-RMSE on these steps and the subthreshold error the RMSE on all other steps. For
-out-of-distribution traces, pass the thresholds of the neuron's unchanged test traces.
-
 ## Iterative Model Evaluation
 
 `evaluate_model` accepts any batched NumPy prediction callable and a v1-style
@@ -133,9 +134,10 @@ write_evaluation_report(report, "runs/candidate-17.csv")
 ```
 
 The terminal report is bounded to seven core metric rows, six secondary metric
-rows, and 24 diagnostic rows. The primary metrics are Voltage SERA,
-subthreshold RMSE, Response SERA, and Mean F1 over the declared integer timing
-tolerances. SERA is the squared error-relevance area of Ribeiro and Moniz
+rows, and 24 diagnostic rows. It is a development tool and reports the
+development metrics Voltage SERA, subthreshold RMSE, Response SERA, and Mean F1
+over the declared integer timing tolerances; report published results with the
+[metric set](#metric-set). SERA is the squared error-relevance area of Ribeiro and Moniz
 (2020) with the IRon default relevance:
 `phi` is 1 at the adjusted-boxplot fences of the teacher signal, 0 at its
 median, and interpolated by IRon's monotone cubic in between, so extreme
@@ -235,11 +237,11 @@ targets must match the cache's target hash.
 ## Scope
 
 AxoBench defines evaluation and generation contracts; it does not claim that
-one scalar metric captures every biologically relevant error. Voltage SERA,
-subthreshold RMSE, Response SERA, and Mean F1 should be reported with the
-tolerance grid, trace selection, calibration split, and uncertainty procedure.
-Ordinary trapezoidal F1 area remains a compatibility view rather than a
-headline metric.
+one scalar metric captures every biologically relevant error. Report the
+metric set (Mean F1, event error, subthreshold error) per neuron, with the
+spike-threshold calibration and, for out-of-distribution tests, the event
+thresholds of the neuron's unchanged test traces. The SERA metrics of the
+development report and the trapezoidal F1 area are diagnostic views.
 
 ## License
 
